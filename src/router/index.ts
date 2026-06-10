@@ -51,6 +51,21 @@ const routes: RouteRecordRaw[] = [
     path: '/gallery',
     name: 'Gallery',
     component: () => import('@/views/Gallery.vue')
+  },
+  {
+    path: '/exhibition',
+    name: 'ExhibitionList',
+    component: () => import('@/views/ExhibitionList.vue')
+  },
+  {
+    path: '/exhibition/:id',
+    name: 'ExhibitionDetail',
+    component: () => import('@/views/ExhibitionDetail.vue')
+  },
+  {
+    path: '/my-exhibitions',
+    name: 'MyExhibitions',
+    component: () => import('@/views/MyExhibitions.vue')
   }
 ]
 

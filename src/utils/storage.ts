@@ -1,11 +1,13 @@
-import type { Diary, User, InventoryItem, ArchivedDiary } from '@/types'
+import type { Diary, User, InventoryItem, ArchivedDiary, Exhibition, ExhibitionRegistration } from '@/types'
 
 const STORAGE_KEYS = {
   CURRENT_USER: 'glitch_diary_current_user',
   USERS: 'glitch_diary_users',
   DIARIES: 'glitch_diary_diaries',
   INVENTORY: 'glitch_diary_inventory_',
-  ARCHIVED_DIARIES: 'glitch_diary_archived_diaries'
+  ARCHIVED_DIARIES: 'glitch_diary_archived_diaries',
+  EXHIBITIONS: 'glitch_diary_exhibitions',
+  EXHIBITION_REGISTRATIONS: 'glitch_diary_exhibition_registrations'
 }
 
 export const storage = {
@@ -55,5 +57,23 @@ export const storage = {
 
   saveArchivedDiaries(archivedDiaries: ArchivedDiary[]): void {
     localStorage.setItem(STORAGE_KEYS.ARCHIVED_DIARIES, JSON.stringify(archivedDiaries))
+  },
+
+  getExhibitions(): Exhibition[] {
+    const data = localStorage.getItem(STORAGE_KEYS.EXHIBITIONS)
+    return data ? JSON.parse(data) : []
+  },
+
+  saveExhibitions(exhibitions: Exhibition[]): void {
+    localStorage.setItem(STORAGE_KEYS.EXHIBITIONS, JSON.stringify(exhibitions))
+  },
+
+  getExhibitionRegistrations(): ExhibitionRegistration[] {
+    const data = localStorage.getItem(STORAGE_KEYS.EXHIBITION_REGISTRATIONS)
+    return data ? JSON.parse(data) : []
+  },
+
+  saveExhibitionRegistrations(registrations: ExhibitionRegistration[]): void {
+    localStorage.setItem(STORAGE_KEYS.EXHIBITION_REGISTRATIONS, JSON.stringify(registrations))
   }
 }

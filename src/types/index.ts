@@ -236,3 +236,78 @@ export const TIME_PERIOD_NAMES: Record<TimePeriod, string> = {
   [TimePeriod.YEAR]: '年度珍藏',
   [TimePeriod.ALL]: '全部时光'
 }
+
+export enum ExhibitionStatus {
+  UPCOMING = 'upcoming',
+  OPEN = 'open',
+  CLOSED = 'closed',
+  RESULT = 'result'
+}
+
+export const EXHIBITION_STATUS_NAMES: Record<ExhibitionStatus, string> = {
+  [ExhibitionStatus.UPCOMING]: '即将开始',
+  [ExhibitionStatus.OPEN]: '报名中',
+  [ExhibitionStatus.CLOSED]: '已截止',
+  [ExhibitionStatus.RESULT]: '已揭晓'
+}
+
+export const EXHIBITION_STATUS_COLORS: Record<ExhibitionStatus, string> = {
+  [ExhibitionStatus.UPCOMING]: '#60a5fa',
+  [ExhibitionStatus.OPEN]: '#39ff14',
+  [ExhibitionStatus.CLOSED]: '#f59e0b',
+  [ExhibitionStatus.RESULT]: '#a78bfa'
+}
+
+export enum RegistrationStatus {
+  PENDING = 'pending',
+  ACCEPTED = 'accepted',
+  REJECTED = 'rejected'
+}
+
+export const REGISTRATION_STATUS_NAMES: Record<RegistrationStatus, string> = {
+  [RegistrationStatus.PENDING]: '待评审',
+  [RegistrationStatus.ACCEPTED]: '已入选',
+  [RegistrationStatus.REJECTED]: '未入选'
+}
+
+export const REGISTRATION_STATUS_COLORS: Record<RegistrationStatus, string> = {
+  [RegistrationStatus.PENDING]: '#f59e0b',
+  [RegistrationStatus.ACCEPTED]: '#39ff14',
+  [RegistrationStatus.REJECTED]: '#ef4444'
+}
+
+export interface Exhibition {
+  id: string
+  title: string
+  theme: string
+  description: string
+  poster?: string
+  icon: string
+  startTime: number
+  endTime: number
+  registrationStartTime: number
+  registrationEndTime: number
+  resultAnnounceTime: number
+  maxParticipants: number
+  currentParticipants: number
+  curator: string
+  curatorBio?: string
+  requirements: string[]
+  tags: string[]
+  venue?: string
+}
+
+export interface ExhibitionRegistration {
+  id: string
+  exhibitionId: string
+  diaryId: string
+  userId: string
+  status: RegistrationStatus
+  appliedAt: number
+  reviewedAt?: number
+  reviewNote?: string
+}
+
+export interface ExhibitionDetail extends Exhibition {
+  exhibits: Exhibit[]
+}

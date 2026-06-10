@@ -22,11 +22,13 @@ const route = useRoute()
 const navItems = computed(() => {
   const items = [
     { path: '/', label: '日记墙', icon: '📒' },
-    { path: '/gallery', label: '展陈馆', icon: '🏛️' }
+    { path: '/gallery', label: '展陈馆', icon: '🏛️' },
+    { path: '/exhibition', label: '巡展广场', icon: '🎪' }
   ]
   
   if (props.isLoggedIn && !props.isVisiting) {
     items.push(
+      { path: '/my-exhibitions', label: '我的报名', icon: '📋' },
       { path: '/inventory', label: '道具仓库', icon: '🎒' },
       { path: '/archive', label: '旧档案馆', icon: '📜' },
       { path: '/visit', label: '串门', icon: '🚪' },
@@ -43,6 +45,12 @@ function isActive(path: string): boolean {
   }
   if (path === '/gallery') {
     return route.path === '/gallery'
+  }
+  if (path === '/exhibition') {
+    return route.path === '/exhibition' || route.path.startsWith('/exhibition/')
+  }
+  if (path === '/my-exhibitions') {
+    return route.path === '/my-exhibitions'
   }
   return route.path === path
 }

@@ -3,10 +3,14 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterView, useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useInventoryStore } from '@/stores/inventory'
+import { useDiaryStore } from '@/stores/diary'
+import { useExhibitionStore } from '@/stores/exhibition'
 import { pluginLoader } from '@/engine/PluginLoader'
 import NavBar from '@/components/common/NavBar.vue'
 
 const userStore = useUserStore()
+const diaryStore = useDiaryStore()
+const exhibitionStore = useExhibitionStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -42,6 +46,9 @@ function handleLogin(userName: string) {
   
   const inventoryStore = useInventoryStore()
   inventoryStore.init(user.id)
+  
+  diaryStore.init()
+  exhibitionStore.init()
   
   router.push('/')
 }
