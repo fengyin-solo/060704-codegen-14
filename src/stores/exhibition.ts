@@ -36,6 +36,8 @@ export const useExhibitionStore = defineStore('exhibition', () => {
     if (exhibitions.value.length === 0) {
       createSampleExhibitions()
     }
+
+    checkAllExhibitions()
   }
 
   function getExhibitionStatus(exhibition: Exhibition): ExhibitionStatus {
@@ -52,6 +54,7 @@ export const useExhibitionStore = defineStore('exhibition', () => {
   }
 
   function getExhibitionById(id: string): Exhibition | undefined {
+    checkAndReviewExhibition(id)
     return exhibitions.value.find(e => e.id === id)
   }
 
@@ -68,14 +71,17 @@ export const useExhibitionStore = defineStore('exhibition', () => {
   })
 
   function getUserRegistrations(userId: string): ExhibitionRegistration[] {
+    checkAllExhibitions()
     return registrations.value.filter(r => r.userId === userId)
   }
 
   function getRegistrationByDiary(exhibitionId: string, diaryId: string): ExhibitionRegistration | undefined {
+    checkAndReviewExhibition(exhibitionId)
     return registrations.value.find(r => r.exhibitionId === exhibitionId && r.diaryId === diaryId)
   }
 
   function hasUserRegistered(exhibitionId: string, userId: string): boolean {
+    checkAndReviewExhibition(exhibitionId)
     return registrations.value.some(r => r.exhibitionId === exhibitionId && r.userId === userId)
   }
 
@@ -145,10 +151,12 @@ export const useExhibitionStore = defineStore('exhibition', () => {
   }
 
   function getRegistrationsByExhibition(exhibitionId: string): ExhibitionRegistration[] {
+    checkAndReviewExhibition(exhibitionId)
     return registrations.value.filter(r => r.exhibitionId === exhibitionId)
   }
 
   function getAcceptedExhibits(exhibitionId: string): Diary[] {
+    checkAndReviewExhibition(exhibitionId)
     const diaryStore = getDiaryStore()
     const acceptedRegistrations = registrations.value.filter(
       r => r.exhibitionId === exhibitionId && r.status === RS.ACCEPTED
@@ -156,6 +164,121 @@ export const useExhibitionStore = defineStore('exhibition', () => {
     return acceptedRegistrations
       .map(r => diaryStore.getDiaryById(r.diaryId))
       .filter((d): d is Diary => d !== undefined)
+  }
+
+  const ACCEPTED_NOTES = [
+    '作品风格与主题高度契合，恭喜入选！',
+    '独特的表达方式令人印象深刻，恭喜入选本次展览',
+    '作品展现了出色的创意与技巧，欢迎加入展览',
+    '你的日记完美诠释了本次展览主题，恭喜入选',
+    '作品质量出众，成功入选本次巡展',
+    '创意满满，非常符合本次展览的调性，恭喜入选',
+    '从众多作品中脱颖而出，恭喜入选！',
+    '作品入选本次展览，期待它在展期内的精彩呈现'
+  ]
+
+  const REJECTED_NOTES = [
+    '作品风格与主题略有偏差，欢迎下次继续参与',
+    '本次竞争激烈，期待下次看到你的作品',
+    '作品很有特色，但与本次展览主题契合度稍低',
+    '很遗憾未能入选，继续创作，下次一定行！',
+    '作品还有提升空间，欢迎参加下一次巡展',
+    '本次名额有限，期待下次看到更精彩的作品',
+    '感谢参与！建议尝试更贴合主题的创作方向',
+    '未能入选本次展览，但你的创意值得肯定'
+  ]
+
+  function calculateDiaryScore(diary: Diary): number {
+    let score = 50
+
+    const enabledEffects = diary.pipeline.filter(p => p.enabled).length
+    score += enabledEffects * 5
+
+    const stateScores: Record<string, number> = {
+      fresh: 20,
+      rotting: 15,
+      rotted: 10,
+      dying: 5,
+      dead: 0,
+      scheduled: 10
+    }
+    score += stateScores[diary.state] || 0
+
+    if (diary.frozen) {
+      score -= 10
+    }
+
+    score += Math.floor(Math.random() * 30) - 15
+
+    return Math.max(0, Math.min(100, score))
+  }
+
+  function reviewExhibition(exhibitionId: string): boolean {
+    const exhibition = exhibitions.value.find(e => e.id === exhibitionId)
+    if (!exhibition) return false
+
+    const status = getExhibitionStatus(exhibition)
+    if (status !== ExhibitionStatus.RESULT) return false
+
+    const pendingRegistrations = registrations.value.filter(
+      r => r.exhibitionId === exhibitionId && r.status === RS.PENDING
+    )
+
+    if (pendingRegistrations.length === 0) return false
+
+    const diaryStore = getDiaryStore()
+    const now = globalTimeline.getTime()
+    const acceptanceRate = 0.5 + Math.random() * 0.3
+
+    const scored = pendingRegistrations.map(reg => {
+      const diary = diaryStore.getDiaryById(reg.diaryId)
+      const score = diary ? calculateDiaryScore(diary) : 50
+      return { registration: reg, score }
+    })
+
+    scored.sort((a, b) => b.score - a.score)
+
+    const acceptCount = Math.max(1, Math.floor(scored.length * acceptanceRate))
+
+    scored.forEach((item, index) => {
+      const isAccepted = index < acceptCount
+      const notes = isAccepted ? ACCEPTED_NOTES : REJECTED_NOTES
+      const reviewNote = notes[Math.floor(Math.random() * notes.length)]
+
+      const regIndex = registrations.value.findIndex(r => r.id === item.registration.id)
+      if (regIndex !== -1) {
+        registrations.value[regIndex] = {
+          ...registrations.value[regIndex],
+          status: isAccepted ? RS.ACCEPTED : RS.REJECTED,
+          reviewedAt: now,
+          reviewNote
+        }
+      }
+    })
+
+    storage.saveExhibitionRegistrations(registrations.value)
+    return true
+  }
+
+  function checkAndReviewExhibition(exhibitionId: string): void {
+    const exhibition = exhibitions.value.find(e => e.id === exhibitionId)
+    if (!exhibition) return
+
+    const status = getExhibitionStatus(exhibition)
+    if (status === ExhibitionStatus.RESULT) {
+      const hasPending = registrations.value.some(
+        r => r.exhibitionId === exhibitionId && r.status === RS.PENDING
+      )
+      if (hasPending) {
+        reviewExhibition(exhibitionId)
+      }
+    }
+  }
+
+  function checkAllExhibitions(): void {
+    exhibitions.value.forEach(exhibition => {
+      checkAndReviewExhibition(exhibition.id)
+    })
   }
 
   function formatTime(timestamp: number): string {
@@ -328,6 +451,9 @@ export const useExhibitionStore = defineStore('exhibition', () => {
     cancelRegistration,
     getRegistrationsByExhibition,
     getAcceptedExhibits,
+    reviewExhibition,
+    checkAndReviewExhibition,
+    checkAllExhibitions,
     formatTime,
     getTimeRemaining
   }
